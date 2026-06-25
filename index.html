@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMART HERB DETECTIVE: The Lost Kingdom of Herbs</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;700&family=Cinzel:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        /* CSS RESET & THEME STYLING (Dark Emerald & Gold Glow) */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Prompt', sans-serif; }
+        body, html { width: 100%; height: 100%; overflow: hidden; background-color: #011612; color: #ecfdf5; }
+
+        /* GAME CONTAINER */
+        #game-container {
+            width: 100%; height: 100%; max-width: 1280px; max-height: 720px;
+            margin: auto; position: relative; border: 3px solid #fbbf24;
+            background: linear-gradient(135deg, #022c22 0%, #064e3b 100%);
+            box-shadow: 0 0 30px rgba(251, 191, 36, 0.3); display: flex; flex-direction: column;
+        }
+
+        /* TOP STATUS BAR */
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(1, 22, 18, 0.85); padding: 10px 20px; border-bottom: 2px solid #fbbf24;
+        }
+        .player-info { display: flex; align-items: center; gap: 15px; }
+        .avatar { width: 45px; height: 45px; border-radius: 50%; border: 2px solid #fbbf24; background: #059669; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .rank-tag { color: #fbbf24; font-weight: bold; }
+        .stats-group { display: flex; gap: 20px; font-weight: bold; }
+        .stat-item { display: flex; align-items: center; gap: 8px; background: rgba(6, 78, 59, 0.6); padding: 5px 12px; border-radius: 20px; border: 1px solid rgba(251,191,36,0.2); }
+
+        /* MAIN CONTENT AREA */
+        .main-content { flex: 1; display: flex; position: relative; overflow: hidden; }
+
+        /* MAP SCREEN VIEW */
+        .map-screen { width: 100%; height: 100%; position: relative; background: radial-gradient(circle, #065f46 0%, #022c22 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .map-title { font-family: 'Cinzel', serif; font-size: 32px; color: #fbbf24; margin-bottom: 20px; text-shadow: 0 0 10px rgba(251,191,36,0.5); }
+        .map-nodes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 25px; width: 80%; max-width: 600px; }
+        .map-btn { background: rgba(1, 22, 18, 0.8); border: 2px solid #10b981; border-radius: 12px; padding: 20px; color: #fff; font-size: 18px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 15px; }
+        .map-btn:hover { border-color: #fbbf24; background: #064e3b; transform: scale(1.03); box-shadow: 0 0 15px rgba(251,191,36,0.3); }
+        .map-btn i { color: #fbbf24; font-size: 24px; }
+
+        /* GAMEPLAY HUB SCREEN */
+        .hub-screen { display: none; width: 100%; height: 100%; flex-direction: column; padding: 20px; }
+        .hub-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .back-map-btn { background: #dc2626; border: none; padding: 8px 15px; border-radius: 50px; color: white; cursor: pointer; font-weight: bold; }
+        
+        /* 5-STEP GAMEPLAY STEPS PANEL */
+        .steps-container { display: flex; justify-content: space-between; background: rgba(1, 22, 18, 0.6); padding: 10px; border-radius: 10px; margin-bottom: 15px; border: 1px solid rgba(251,191,36,0.2); }
+        .step-node { flex: 1; text-align: center; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 5px; margin: 0 5px; opacity: 0.5; font-size: 14px; transition: all 0.3s; }
+        .step-node.active { opacity: 1; background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; font-weight: bold; color: #fbbf24; }
+
+        /* GAME ZONE SCREEN PLAYS */
+        .game-zone { flex: 1; background: rgba(1, 22, 18, 0.4); border-radius: 12px; border: 1px solid rgba(251,191,36,0.2); position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 20px; }
+        
+        /* Step 1: Hidden Herb Hunt */
+        .hunt-layer { width: 100%; height: 100%; position: relative; background: url('https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=1200&q=80') center/cover; border-radius: 8px; display: flex; }
+        .hidden-herb { position: absolute; width: 80px; height: 80px; background: rgba(251, 191, 36, 0.3); border: 2px dashed #fbbf24; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); box-shadow: 0 0 20px #fbbf24; } 100% { transform: scale(1); } }
+        
+        /* Step 2: Quiz & Step 3: Matching */
+        .quiz-box { text-align: center; max-width: 500px; width: 100%; }
+        .quiz-question { font-size: 22px; margin-bottom: 20px; color: #fef3c7; font-weight: bold; }
+        .options-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .option-btn { background: rgba(6, 78, 59, 0.8); border: 1px solid #10b981; padding: 12px; border-radius: 8px; color: white; cursor: pointer; font-size: 16px; text-align: left; transition: 0.2s; }
+        .option-btn:hover { background: #047857; border-color: #fbbf24; }
+        
+        /* MATCHING GAME UI */
+        .match-container { display: flex; justify-content: space-around; width: 100%; max-width: 600px; gap: 40px; }
+        .match-column { display: flex; flex-direction: column; gap: 15px; }
+        .match-item { background: #064e3b; border: 2px solid #10b981; padding: 15px; border-radius: 8px; cursor: pointer; text-align: center; min-width: 150px; font-weight: bold; }
+        .match-item.selected { border-color: #fbbf24; background: rgba(251, 191, 36, 0.2); box-shadow: 0 0 10px #fbbf24; }
+
+        /* AI TEACHER JOY SIDEBAR CHAT */
+        .ai-sidebar { width: 320px; background: rgba(1, 22, 18, 0.9); border-left: 2px solid #fbbf24; display: flex; flex-direction: column; }
+        .ai-header { padding: 15px; background: #064e3b; border-bottom: 1px solid rgba(251,191,36,0.3); display: flex; align-items: center; gap: 12px; }
+        .ai-avatar { width: 45px; height: 45px; border-radius: 50%; border: 2px solid #fbbf24; background: #fbbf24 url('https://api.dicebear.com/7.x/bottts/svg?seed=joy') center/cover; }
+        .ai-chat-body { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+        .chat-bubble { padding: 10px 12px; border-radius: 12px; max-width: 85%; line-height: 1.4; }
+        .chat-bubble.teacher { background: #064e3b; align-self: flex-start; color: #ecfdf5; border-bottom-left-radius: 2px; border-left: 3px solid #fbbf24; }
+        .chat-bubble.player { background: #10b981; align-self: flex-end; color: #011612; font-weight: bold; border-bottom-right-radius: 2px; }
+        .ai-input-area { padding: 10px; background: rgba(0,0,0,0.3); display: flex; gap: 8px; }
+        .ai-input { flex: 1; background: #022c22; border: 1px solid #10b981; border-radius: 20px; padding: 8px 15px; color: white; outline: none; }
+        .ai-send-btn { background: #fbbf24; border: none; width: 36px; height: 36px; border-radius: 50%; color: #011612; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+        /* INVENTORY FOOTER BAR */
+        .inventory-bar { background: rgba(1, 22, 18, 0.95); padding: 10px 20px; border-top: 2px solid #fbbf24; display: flex; align-items: center; gap: 15px; overflow-x: auto; }
+        .inv-item { width: 50px; height: 50px; background: rgba(255,255,255,0.05); border: 1px solid rgba(251,191,36,0.3); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fbbf24; position: relative; }
+        .inv-item span { position: absolute; bottom: 2px; right: 4px; font-size: 10px; color: #fff; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="top-bar">
+        <div class="player-info">
+            <div class="avatar"><i class="fas fa-user-ninja"></i></div>
+            <div>
+                <div style="font-weight: bold;">น้องเฮิร์บ <span class="rank-tag">Lv.1 นักเรียน</span></div>
+                <div style="font-size: 12px; color: #10b981;">XP: 0 / 100</div>
+            </div>
+        </div>
+        <div class="stats-group">
+            <div class="stat-item">🍃 เมล็ดพันธุ์: <span id="seed-count" style="color:#fbbf24;">0/50</span></div>
+            <div class="stat-item">💎 เพชร: <span style="color:#fbbf24;">150</span></div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div id="map-screen" class="map-screen">
+            <div class="map-title"><i class="fas fa-map-marked-alt"></i> THE LOST KINGDOM MAP</div>
+            <div class="map-nodes">
+                <button class="map-btn" onclick="enterZone('ป่าเห็ดเรืองแสง')"><i class="fas fa-mushroom"></i> ป่าเห็ดเรืองแสง (แนะนำวิชา ป.4)</button>
+                <button class="map-btn" onclick="alert('เลเวลยังไม่ถึง! ต้องตามหาเมล็ดพันธุ์เพิ่มก่อนจ้า')"><i class="fas fa-gopuram"></i> วัดสมุนไพรโบราณ</button>
+                <button class="map-btn" onclick="alert('ห้องทดลอง AI ปลดล็อคที่ Lv.5')"><i class="fas fa-flask"></i> ห้องทดลองอัจฉริยะ</button>
+                <button class="map-btn" onclick="alert('ถ้ำโจรเป็นเขตอันตรายสูงสุด!')"><i class="fas fa-skull-crossbones"></i> ถ้ำโจรลึกลับ</button>
+            </div>
+        </div>
+
+        <div id="hub-screen" class="hub-screen">
+            <div class="hub-header">
+                <h2 id="zone-title" style="color: #fbbf24;">ป่าเห็ดเรืองแสง</h2>
+                <button class="back-map-btn" onclick="exitToMap()"><i class="fas fa-map"></i> กลับหน้าแผนที่</button>
+            </div>
+
+            <div class="steps-container">
+                <div id="step-node-1" class="step-node active">1. สำรวจหาเบาะแส</div>
+                <div id="step-node-2" class="step-node">2. ไขปริศนาพืช</div>
+                <div id="step-node-3" class="step-node">3. จับคู่สรรพคุณ</div>
+                <div id="step-node-4" class="step-node">4. บันทึกคดีสำเร็จ</div>
+            </div>
+
+            <div class="game-zone" id="game-zone-content"></div>
+        </div>
+
+        <div class="ai-sidebar">
+            <div class="ai-header">
+                <div class="ai-avatar"></div>
+                <div>
+                    <div style="font-weight: bold; color: #fbbf24; font-size: 14px;">ครูจอย AI Master</div>
+                    <div style="font-size: 11px; color: #34d399;"><i class="fas fa-circle"></i> กำลังออนไลน์ในเกม</div>
+                </div>
+            </div>
+            <div class="ai-chat-body" id="chat-box">
+                <div class="chat-bubble teacher">สวัสดีจ้าคนเก่ง! ครูจอยยินดีต้อนรับสู่ป่าสมุนไพรนะจ๊ะ หนูกำลังตามหาเบาะแสอะไรอยู่ ถามครูจอยได้ตลอดเลยน้า 🌿</div>
+            </div>
+            <div class="ai-input-area">
+                <input type="text" id="ai-user-input" class="ai-input" placeholder="ถามครูจอย เช่น ฟ้าทะลายโจร..." onkeypress="if(event.key === 'Enter') askTeacherJoy()">
+                <button class="ai-send-btn" onclick="askTeacherJoy()"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="inventory-bar">
+        <div style="font-size: 12px; font-weight: bold; color: #a7f3d0; text-transform: uppercase; letter-spacing: 1px; margin-right: 10px;"><i class="fas fa-suitcase"></i> คลัง<br>นักสืบ:</div>
+        <div class="inv-item"><i class="fas fa-search"></i><span>1</span></div>
+        <div class="inv-item"><i class="fas fa-compass"></i><span>1</span></div>
+        <div class="inv-item" id="inv-leaf" style="opacity: 0.3;"><i class="fas fa-leaf"></i><span id="inv-leaf-count">0</span></div>
+        <div class="inv-item" id="inv-potion" style="opacity: 0.3;"><i class="fas fa-flask-vial"></i><span>0</span></div>
+    </div>
+</div>
+
+<script>
+    // GAME STATE MANAGEMENTS
+    let currentStep = 1;
+    let selectedMatchItem = null;
+    let selectedMatchElement = null; // เพิ่มตัวแปรเก็บ Element ที่ถูกเลือกจับคู่
+    let seedsFound = 0;
+
+    // AI RESPONSES SIMULATOR (Based on Grade 4 Curriculum)
+    const herbDatabase = {
+        "ฟ้าทะลายโจร": "ฟ้าทะลายโจร มีรสขม มีสรรพคุณเด่นคือช่วยแก้ไข้ ลดการอักเสบ และแก้เจ็บคอได้ดีมากจ้ะ ป.4 ต้องจำให้ขึ้นใจเลยนะ!",
+        "ตะไคร้": "ตะไคร้เป็นสมุนไพรรสปร่าหอม มีสรรพคุณเด่นช่วยขับลมในกระเพาะอาหาร แก้ท้องอืด ท้องเฟ้อ และช่วยเจริญอาหารจ้ะ!",
+        "กระชาย": "กระชายขาวหรือเหง้ากระชาย มีสรรพคุณช่วยขับลม แก้ท้องอืด ท้องเฟ้อ และบำรุงธาตุในร่างกายจ้ะคนเก่ง",
+        "บัวบก": "ใบบัวบกช่วยแก้ช้ำใน ลดการอักเสบ สมานแผลให้หายเร็ว และช่วยบำรุงสมองความจำด้วยนะจ๊ะ",
+        "ว่านหางจระเข้": "วุ้นของว่านหางจระเข้ใช้ทารักษาแผลไฟไหม้ น้ำร้อนลวก ช่วยดับพิษร้อนและสมานผิวได้อย่างดีเยี่ยมเลยจ้ะ"
+    };
+
+    // TEXT TO SPEECH FUNCTION
+    function speakAI(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            let utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'th-TH';
+            utterance.rate = 1.1; 
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    // ENTER GAME ZONE
+    function enterZone(zoneName) {
+        document.getElementById('map-screen').style.display = 'none';
+        document.getElementById('hub-screen').style.display = 'flex';
+        document.getElementById('zone-title').innerText = zoneName;
+        currentStep = 1;
+        updateStepUI();
+        loadStep1();
+    }
+
+    function exitToMap() {
+        document.getElementById('map-screen').style.display = 'flex';
+        document.getElementById('hub-screen').style.display = 'none';
+        window.speechSynthesis.cancel();
+    }
+
+    function updateStepUI() {
+        for(let i=1; i<=4; i++) {
+            let node = document.getElementById(`step-node-${i}`);
+            node.className = 'step-node';
+            if(i === currentStep) node.className = 'step-node active';
+        }
+    }
+
+    // GAMEPLAY STEP 1: HIDDEN HERB HUNT
+    function loadStep1() {
+        const zone = document.getElementById('game-zone-content');
+        zone.innerHTML = `
+            <div class="hunt-layer">
+                <div class="hidden-herb" style="top: 40%; left: 65%;" onclick="foundHerbLook()">
+                    <i class="fas fa-search" style="font-size: 24px; color:#fbbf24;"></i>
+                </div>
+                <div style="position:absolute; bottom:10px; left:10px; background:rgba(0,0,0,0.7); padding:5px 15px; border-radius:5px; font-size:14px;">
+                     🔍 ใช้แว่นขยายหาใบไม้ลึกลับที่ซ่อนอยู่ในป่าเพื่อเก็บหลักฐาน
+                </div>
+            </div>
+        `;
+    }
+
+    function foundHerbLook() {
+        let speechText = "ยอดเยี่ยมมากค่ะ! หนูพบใบไม้ปริศนาแล้ว เก็บเข้ากระเป๋านักสืบแล้วไปไขปริศนาขั้นต่อไปกันเลยค่ะ";
+        speakAI(speechText);
+        
+        document.getElementById('inv-leaf').style.opacity = '1';
+        document.getElementById('inv-leaf-count').innerText = '1';
+
+        alert("🎉 คุณพบ 'ใบไม้ปริศนา' แล้ว! ระบบบันทึกหลักฐานเข้าคลังเรียบร้อย");
+        currentStep = 2;
+        updateStepUI();
+        loadStep2();
+    }
+
+    // GAMEPLAY STEP 2: MULTIPLE CHOICE QUIZ
+    function loadStep2() {
+        const zone = document.getElementById('game-zone-content');
+        zone.innerHTML = `
+            <div class="quiz-box">
+                <div class="quiz-question">💡 คำถามจากสภาผู้พิทักษ์: "หากคนไข้มีอาการ ไข้ตัวร้อน และเจ็บคออย่างรุนแรง ควรเลือกใช้สมุนไพรไทยชนิดใดต่อไปนี้?"</div>
+                <div class="options-grid">
+                    <button class="option-btn" onclick="answerQuiz(false)">A. ตะไคร้หอม</button>
+                    <button class="option-btn" onclick="answerQuiz(true)">B. ฟ้าทะลายโจร</button>
+                    <button class="option-btn" onclick="answerQuiz(false)">C. กระชายขาว</button>
+                </div>
+            </div>
+        `;
+    }
+
+    function answerQuiz(isCorrect) {
+        if(isCorrect) {
+            speakAI("เก่งมากค่ะ! ฟ้าทะลายโจรช่วยแก้ไข้และลดการอักเสบในลำคอได้ถูกต้องที่สุดค่ะ");
+            alert("✨ ถูกต้อง! ได้รับ XP +25");
+            currentStep = 3;
+            updateStepUI();
+            loadStep3();
+        } else {
+            speakAI("ลองคิดใหม่อีกนิดนะจ๊ะคนเก่ง ลองหาตัวช่วยจากแชตครูจอยด้านขวาดูได้นะ");
+            alert("❌ ยังไม่ถูกน้า ลองถามครูจอยที่ระบบแชตขวามือดูสิ!");
+        }
+    }
+
+    // GAMEPLAY STEP 3: DRAG & DROP MATCHING SPREE
+    function loadStep3() {
+        const zone = document.getElementById('game-zone-content');
+        zone.innerHTML = `
+            <div style="text-align:center; width:100%;">
+                <div style="font-size:18px; margin-bottom:15px; color:#fbbf24; font-weight:bold;">🔗 จับคู่สมุนไพรกับสรรพคุณรักษาโรคให้ถูกต้อง!</div>
+                <div class="match-container">
+                    <div class="match-column">
+                        <div class="match-item" id="m1" onclick="selectMatch('ว่านหางจระเข้', this)">ว่านหางจระเข้</div>
+                    </div>
+                    <div class="match-column">
+                        <div class="match-item" id="m2" onclick="selectMatch('แผลไฟไหม้', this)">รักษาแผลไฟไหม้ น้ำร้อนลวก</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // แก้ไขฟังก์ชันรับค่า element เพื่อลด Bug การหาเป้าหมายคลิกไม่เจอ
+    function selectMatch(item, element) {
+        if(!selectedMatchItem) {
+            selectedMatchItem = item;
+            selectedMatchElement = element;
+            element.classList.add('selected');
+        } else {
+            if((selectedMatchItem === 'ว่านหางจระเข้' && item === 'แผลไฟไหม้') || (selectedMatchItem === 'แผลไฟไหม้' && item === 'ว่านหางจระเข้')) {
+                speakAI("เยี่ยมเลยค่ะ! วุ้นของว่านหางจระเข้ใช้รักษาแผลไฟไหม้ได้อย่างดีเยี่ยมค่ะ");
+                alert("🎉 จับคู่สำเร็จเสร็จสิ้นคดี!");
+                currentStep = 4;
+                updateStepUI();
+                loadStep4();
+            } else {
+                speakAI("คู่นี้ยังไม่ถูกคดีนะลองจับคู่อื่นดูใหม่จ้า");
+                alert("❌ คู่นี้ยังไม่ตรงกัน ลองดูใหม่น้า");
+                // ล้างสถานะเฉพาะคู่ที่เลือกผิด
+                if(selectedMatchElement) selectedMatchElement.classList.remove('selected');
+                element.classList.remove('selected');
+            }
+            selectedMatchItem = null;
+            selectedMatchElement = null;
+        }
+    }
+
+    // GAMEPLAY STEP 4: MISSION COMPLETE & REWARD
+    function loadStep4() {
+        const zone = document.getElementById('game-zone-content');
+        zone.innerHTML = `
+            <div style="text-align:center;">
+                <i class="fas fa-trophy" style="font-size:70px; color:#fbbf24; margin-bottom:15px;"></i>
+                <h2 style="color:#fbbf24; margin-bottom:10px;">ภารกิจสำเร็จคดีป่าเห็ดเรืองแสง!</h2>
+                <p>ยินดีด้วยนักสืบตัวน้อย! คุณกอบกู้เมล็ดพันธุ์ศักดิ์สิทธิ์สำเร็จเพิ่ม 1 ชนิด</p>
+                <button class="back-map-btn" style="background:#10b981; padding:10px 25px; margin-top:15px;" onclick="claimSeedReward()">รับเมล็ดพันธุ์ศักดิ์สิทธิ์ 🍃</button>
+            </div>
+        `;
+    }
+
+    function claimSeedReward() {
+        seedsFound++;
+        document.getElementById('seed-count').innerText = `${seedsFound}/50`;
+        alert("🍃 ได้รับเมล็ดพันธุ์ศักดิ์สิทธิ์เข้าสู่สภาผู้พิทักษ์แล้ว!");
+        exitToMap();
+    }
+
+    // CHAT WITH AI TEACHER JOY FUNCTION
+    function askTeacherJoy() {
+        const inputField = document.getElementById('ai-user-input');
+        const question = inputField.value.trim();
+        if(!question) return;
+
+        const chatBox = document.getElementById('chat-box');
+        
+        // 1. Append Player Question
+        chatBox.innerHTML += `<div class="chat-bubble player">${question}</div>`;
+        inputField.value = '';
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        // 2. AI Brain Processing 
+        setTimeout(() => {
+            let answer = "ครูจอยกำลังศึกษาต้นนี้อยู่พอดีเลยค่ะ ลองถามเกี่ยวกับ ฟ้าทะลายโจร, ตะไคร้, กระชาย, บัวบก หรือ ว่านหางจระเข้ ดูนะคะเด็กๆ";
+            
+            for (let herb in herbDatabase) {
+                if (question.includes(herb)) {
+                    answer = herbDatabase[herb];
+                    break;
+                }
+            }
+
+            // Append AI Answer
+            chatBox.innerHTML += `<div class="chat-bubble teacher">${answer}</div>`;
+            
+            // ขยับคำสั่งเลื่อนหน้าต่างแชตลงมาข้างล่างสุดหลังจากแสดงข้อความเพื่อ UXที่ดีขึ้น
+            chatBox.scrollTop = chatBox.scrollHeight;
+            
+            speakAI(answer);
+        }, 600);
+    }
+</script>
+
+</body>
+</html>
